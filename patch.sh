@@ -47,6 +47,7 @@ feature_overrides.EnableFeature(chrome::android::kChromeNativeUrlOverriding);\
 feature_overrides.EnableFeature(download::features::kEnableDownloadSaveAsContextMenu);\
 #if 0
 d}' chrome/browser/chrome_browser_field_trials.cc
+sed -i '/{"load-all-tabs-at-startup",/,/},/d' chrome/browser/about_flags.cc
 
 # accessibility
 sed -i 's|ChromeAccessibilityUtil.get().isAccessibilityEnabled()|org.chromium.ui.accessibility.AccessibilityState.isComplexUserInteractionServiceEnabled() \|\| org.chromium.ui.accessibility.AccessibilityState.isTouchExplorationEnabled()|' chrome/android/java/src/org/chromium/chrome/browser/tab/TabStateBrowserControlsVisibilityDelegate.java
@@ -116,6 +117,7 @@ sed -i '/public class RecyclerViewDelegate {$/a\public View getContainerView() {
 sed -i '/private void showPopupOnAnchor() {/,/private void closePopup() {/ s|if (buttonView == null) {|if (false) {|' chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionListMediator.java # scoped to showPopupOnAnchor
 sed -i 's|buttonView.setIsPressed(true);|if (buttonView != null) buttonView.setIsPressed(true);|' chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionListMediator.java
 sed -i '/[[:space:]]mWindowAndroid,/!b;n;s|[[:space:]]buttonView,|buttonView != null ? buttonView : mRecyclerViewDelegate.getContainerView(),|' chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionListMediator.java # set popup anchor
+sed -i 's|new ViewRectProvider(anchorView)|& { @Override public boolean onPreDraw() { return org.chromium.ui.base.SelectFileDialog.isSelectingFile(mPopupWindowAndroid) \|\| super.onPreDraw(); } }|;s|occlusionTrackingAllowed= \*/ true) {$|& @Override public void requestPermissions(String[] permissions, org.chromium.ui.permissions.PermissionCallback callback) { windowAndroid.requestPermissions(permissions, callback); }|' chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java # file import
 
 # ext: fullscreen
 sed -i 's|#include "base/android/jni_string.h"|&\n#include "ui/base/device_form_factor.h"|' chrome/browser/ui/android/extensions/extension_action_popup_contents.cc
@@ -142,6 +144,7 @@ sed -i '/^void ExtensionService::OnExtensionHostRenderProcessGone($/,/^}$/ s|^}$
 # ext: settings
 sed -i 's|"platforms": \["win", "mac"\]|"platforms": ["win", "mac", "desktop_android"]|' chrome/common/extensions/api/_manifest_features.json
 sed -i '/^#if !BUILDFLAG(IS_ANDROID)$/{N;/extensions are only available on desktop/s|^#if !BUILDFLAG(IS_ANDROID)|#if 1|}' extensions/renderer/dispatcher.cc
+sed -i 's|assert(enable_extensions)|assert(enable_extensions_core)|;s|"//chrome/browser/extensions/api/search",|&"//chrome/browser/extensions/api/settings_overrides",|;s|extensions::SessionsAPI::GetFactoryInstance();|&extensions::SettingsOverridesAPI::GetFactoryInstance();|;/#include "chrome\/browser\/extensions\/api\/sessions\/sessions_api.h"/a#include "chrome/browser/extensions/api/settings_overrides/settings_overrides_api.h"' chrome/browser/extensions/api/settings_overrides/BUILD.gn chrome/browser/extensions/api/BUILD.gn chrome/browser/extensions/api/api_browser_context_keyed_service_factories.cc # search
 
 # ext: dialog
 sed -i 's|.with(ModalDialogProperties.FILTER_TOUCH_FOR_SECURITY, true)|.with(ModalDialogProperties.FILTER_TOUCH_FOR_SECURITY, false)|' chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionInstallDialogBridge.java
@@ -152,7 +155,8 @@ sed -i 's|while (!(locale_folder = locales.Next()).empty()) {|&if (locale_folder
 sed -i '/extension_l10n_util::ValidateExtensionLocales($/,/error) &&$/{s|extension_l10n_util::ValidateExtensionLocales(|(extension_path_.IsVirtualDocumentPath() \|\| &|;s|error) &&|error)) \&\&|}' extensions/browser/unpacked_installer.cc
 
 # ext: ntp
-sed -i 's|if (isTabNtp \&\& !currentTab.isNativePage() \&\& !isTabWebUiNtp) {|if (isTabNtp \&\& !currentTab.isNativePage() \&\& !isTabWebUiNtp \&\& !UrlOverrideUtils.isNtpOverrideEnabled()) {|' chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+sed -i 's|if (isTabNtp \&\& !currentTab.isNativePage() \&\& !isTabWebUiNtp) {|if (isTabNtp \&\& !currentTab.isNativePage() \&\& !isTabWebUiNtp \&\& !UrlOverrideUtils.isNtpOverrideEnabled()) {|;s|HomeSurfaceTracker mHomeSurfaceTracker;|HomeSurfaceTracker mHomeSurfaceTracker = new HomeSurfaceTracker();|' chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+sed -i 's|params.setIsRendererInitiated(true);|if (!UrlUtilities.isNtpUrl(tabToRestore.url)) { &|;s|params.setInitiatorOrigin(Origin.createOpaqueOrigin());|& }|' chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java
 
 # ext: app
 sed -i 's|^  "app": {$|&\n    "platforms": ["chromeos", "linux", "mac", "win"],|' chrome/common/extensions/api/_api_features.json
