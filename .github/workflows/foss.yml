@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   foss:
-    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || 'self-hosted' }}
+    runs-on: ${{ inputs.runner }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -24,21 +24,28 @@ jobs:
 
       - name: Build
         env:
-            LOCAL_TEST_JKS: ${{ secrets.LOCAL_TEST_JKS }}
-            STORE_TEST_JKS: ${{ secrets.STORE_TEST_JKS }}
+          LOCAL_TEST_JKS: ${{ secrets.LOCAL_TEST_JKS }}
+          STORE_TEST_JKS: ${{ secrets.STORE_TEST_JKS }}
+        run: ./foss.sh
+
+      - name: Set
         run: |
-          ./foss.sh
-          VERSION=$(basename chromium/src/out/release/*.apk -arm64-v8a.apk)
+          export VERSION=$(find chromium/src/out/release -name '*arm64-v8a.apk' | sed 's/.*\///;s/\-arm64-v8a.apk$//')
+          CODE=$($(find chromium/sdk/build-tools -name aapt2 | sort | tail -n 1) dump badging chromium/src/out/release/$VERSION-arm64-v8a.apk | grep -oP "versionCode='\K\d+")
+          export CODE=$(printf '%010d' $CODE)
           echo "VERSION=$VERSION" >> $GITHUB_ENV
-          mv chromium/src/out/release/*.apk $VERSION-foss.apk
+          echo "CODE=$CODE" >> $GITHUB_ENV
+          mv $(find chromium/src/out/release -name '*arm64-v8a.apk') $VERSION-$CODE-foss.apk
 
       - name: Publish
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
-          files: ${{ env.VERSION }}-foss.apk
+          files: |
+            ${{ env.VERSION }}-${{ env.CODE }}-foss.apk
 
       - name: Attest
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: ${{ env.VERSION }}-foss.apk
+          subject-path: |
+            ${{ env.VERSION }}-${{ env.CODE }}-foss.apk

@@ -103,6 +103,12 @@ build_tsgo() {
     (cd ../tsgo; PATH=$SCRIPT_DIR/chromium/go$go/bin:$PATH GOTOOLCHAIN=local CGO_ENABLED=0 go build -trimpath -tags noembed -o ../src/third_party/typescript/linux-amd64/src/lib/tsc ./cmd/tsgo)
 }
 
+build_dawn_go() {
+    go=$(grep -oP '^go \K\d+\.\d+' third_party/dawn/go.mod)
+    [ -d ../go$go ] || build_go $go $SCRIPT_DIR/chromium/go1.24
+    rm -rf third_party/dawn/tools/golang; mkdir third_party/dawn/tools/golang; ln -s $SCRIPT_DIR/chromium/go$go third_party/dawn/tools/golang/linux-amd64
+}
+
 build_rollup() {
     git clone --depth 1 -b v$(grep -oP '"@rollup/wasm-node": "\K[^"]+' third_party/node/package.json) https://github.com/rollup/rollup ../rollup
     rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown

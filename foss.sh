@@ -27,6 +27,7 @@ build() {
     build_node
     build_esbuild
     build_tsgo
+    build_dawn_go
     build_rollup
 
     # libs
