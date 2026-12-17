@@ -1,0 +1,7 @@
+./chromium/src/base/android/java/src/org/chromium/base/BundleUtils.java
+./chromium/src/base/android/java/src/org/chromium/base/WrappedClassLoader.java
+./chromium/src/components/language/content/browser/ulp_language_code_locator/geolanguage-data_rank.*.bin
+./chromium/src/components/web_distiller/core/data/distillable_page_model_new.bin
+./chromium/src/components/web_distiller/core/data/long_page_model.bin
+./chromium/src/package.json
+./chromium/src/third_party/rust/chromium_crates_io/vendor/jxl-v.*/src/util/dither_32x32.bin

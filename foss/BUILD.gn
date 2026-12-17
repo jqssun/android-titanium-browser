@@ -1,0 +1,33 @@
+import("//build/config/android/rules.gni")
+
+java_prebuilt("microg_java") {
+  jar_path = "microg.jar"
+  supports_android = true
+  enable_bytecode_checks = false
+  proguard_configs = [ "microg-proguard.txt" ]
+}
+
+android_library("stubs_java") {
+  chromium_code = false
+  sources = read_file("sources.txt", "list lines")
+  deps = [
+    ":microg_java",
+    "//third_party/android_deps:kotlin_stdlib_java",
+    "//third_party/androidx:androidx_annotation_annotation_java",
+    "//third_party/androidx:androidx_annotation_annotation_jvm_java",
+    "//third_party/androidx:androidx_appcompat_appcompat_java",
+    "//third_party/androidx:androidx_core_core_java",
+    "//third_party/androidx:androidx_credentials_credentials_java",
+    "//third_party/androidx:androidx_fragment_fragment_java",
+    "//third_party/androidx:androidx_mediarouter_mediarouter_java",
+  ]
+}
+
+foreach(target, read_file("targets.txt", "list lines")) {
+  java_group(target) {
+    deps = [
+      ":microg_java",
+      ":stubs_java",
+    ]
+  }
+}

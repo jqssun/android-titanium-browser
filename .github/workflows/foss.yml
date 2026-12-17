@@ -1,0 +1,44 @@
+name: foss
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Runner'
+        required: true
+        type: string
+        default: 'self-hosted'
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  foss:
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || 'self-hosted' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+
+      - name: Build
+        env:
+            LOCAL_TEST_JKS: ${{ secrets.LOCAL_TEST_JKS }}
+            STORE_TEST_JKS: ${{ secrets.STORE_TEST_JKS }}
+        run: |
+          ./foss.sh
+          VERSION=$(basename chromium/src/out/release/*.apk -arm64-v8a.apk)
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          mv chromium/src/out/release/*.apk $VERSION-foss.apk
+
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          files: ${{ env.VERSION }}-foss.apk
+
+      - name: Attest
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ${{ env.VERSION }}-foss.apk

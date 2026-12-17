@@ -18,7 +18,6 @@ enable_reporting = false
 google_api_key = "x"
 google_default_client_id = "x"
 google_default_client_secret = "x"
-
 use_siso = true
 use_login_database_as_backend = true
 build_contextual_search = false

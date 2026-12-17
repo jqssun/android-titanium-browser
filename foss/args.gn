@@ -1,0 +1,11 @@
+target_cpu = "arm64"
+symbol_level = 0
+enable_vr = true
+treat_warnings_as_errors = false
+android_static_analysis = "off"
+update_android_aar_prebuilts = true
+use_mlkit_for_aicore = false
+use_sysroot = false
+use_clang_modules = false
+use_ml_inliner = false
+chrome_pgo_phase = 0
