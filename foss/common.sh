@@ -2,6 +2,9 @@ export DEPOT_TOOLS_UPDATE=0
 GOOGLE=https://dl.google.com/dl/android/maven2
 CENTRAL=https://repo1.maven.org/maven2
 MICROG_LIBS="vision-common vision tasks phenotype location fido clearcut basement base auth-api-phone"
+JOBS=$(awk '/^MemTotal:/ { print int($2 / 2097152) }' /proc/meminfo)
+[ $JOBS -le $(nproc) ] || JOBS=$(nproc)
+[ $JOBS -ge 1 ] || JOBS=1
 
 pin() {
     curl -s https://chrome-infra-packages.appspot.com/p/chromium/third_party/$1/+/$(git show HEAD:DEPS | grep -A1 "'package': 'chromium/third_party/$1'" | grep -oP "'version': '\K[^']+") | grep -m1 -oP 'version:2@\K[^<"& ]+(?=\.\w{10})'
@@ -49,13 +52,15 @@ set_sdk() {
 set_tools() {
     mkdir -p third_party/{cpython3/host,gperf/cipd}/bin buildtools/linux64-format
     ln -s $(which python3) third_party/cpython3/host/bin/
+    sed -i "s/{% include %}'ed/{%% include %%}'ed/" build/android/gyp/jinja_template.py
     ln -s /usr/bin/gperf third_party/gperf/cipd/bin/
     ln -s /usr/bin/clang-format buildtools/linux64-format/
 }
 
 build_clang() {
     sed -i -e "/^def DownloadDebianSysroot(/a\  return '/' if platform_name == 'amd64' else None" -e "s|sorted(runtimes_triples_args.keys())|sorted(k for k in runtimes_triples_args if k.startswith('x86_64') or 'android' in k)|" tools/clang/scripts/build.py
-    python3 tools/clang/scripts/build.py --disable-asserts --host-cc=/usr/bin/clang --host-cxx=/usr/bin/clang++ --use-system-cmake --without-fuchsia --with-android --with-ml-inliner-model=
+    sed -i 's|^target_link_libraries(translation_unit$|& PRIVATE|' tools/clang/translation_unit/CMakeLists.txt
+    CMAKE_POLICY_VERSION_MINIMUM=3.5 python3 tools/clang/scripts/build.py --disable-asserts --host-cc=/usr/bin/clang --host-cxx=/usr/bin/clang++ --use-system-cmake --without-fuchsia --with-android --with-ml-inliner-model=
 }
 
 build_rust() {
@@ -82,7 +87,7 @@ build_gn() {
 build_node() {
     node=$(grep -oP '^NODE_VERSION="\K[^"]+' third_party/node/update_node_binaries)
     curl -L https://nodejs.org/dist/$node/node-$node.tar.gz | tar xz -C ..
-    (cd ../node-$node; ./configure --prefix=$SCRIPT_DIR/chromium/src/third_party/node/linux/node-linux-x64; make -j$(nproc) install)
+    (cd ../node-$node; python3 configure.py --prefix=$SCRIPT_DIR/chromium/src/third_party/node/linux/node-linux-x64; make -j$JOBS install)
 }
 
 build_go() {

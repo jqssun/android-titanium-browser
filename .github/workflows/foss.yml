@@ -32,6 +32,7 @@ jobs:
         run: |
           export VERSION=$(find chromium/src/out/release -name '*arm64-v8a.apk' | sed 's/.*\///;s/\-arm64-v8a.apk$//')
           CODE=$($(find chromium/sdk/build-tools -name aapt2 | sort | tail -n 1) dump badging chromium/src/out/release/$VERSION-arm64-v8a.apk | grep -oP "versionCode='\K\d+")
+          echo "$CODE" > version.txt
           export CODE=$(printf '%010d' $CODE)
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "CODE=$CODE" >> $GITHUB_ENV
@@ -43,6 +44,7 @@ jobs:
           tag_name: v${{ env.VERSION }}
           files: |
             ${{ env.VERSION }}-${{ env.CODE }}-foss.apk
+            version.txt
 
       - name: Attest
         uses: actions/attest-build-provenance@v4

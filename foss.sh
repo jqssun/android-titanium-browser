@@ -48,7 +48,7 @@ build() {
     # apk
     cat $SCRIPT_DIR/args.gn $SCRIPT_DIR/foss/args.gn > out/Default/args.gn
     buildtools/linux64/gn gen out/Default
-    ninja -C out/Default chrome_public_apk
+    ninja -C out/Default -j$JOBS chrome_public_apk
 }
 
 [ $# = 0 ] || { "$@"; exit; }
