@@ -1,8 +1,12 @@
 #!/bin/bash
+# a shallow submodule checkout (F-Droid, submodules: true) has no tags for common.sh to describe
+git -C vanadium describe --tags >/dev/null 2>&1 || git -C vanadium fetch --tags --quiet
 source common.sh
 source foss/common.sh
 
 prebuild() {
+    # git am needs a committer identity; only set one where git has none (e.g. F-Droid's buildserver)
+    git config user.email >/dev/null || export GIT_COMMITTER_NAME=${GIT_COMMITTER_NAME:-github-actions[bot]} GIT_COMMITTER_EMAIL=${GIT_COMMITTER_EMAIL:-github-actions[bot]@users.noreply.github.com}
     fetch_chromium
     sed -i "s/'checkout_pgo_profiles': True/'checkout_pgo_profiles': False/" ../.gclient
     for dep in $(<$SCRIPT_DIR/foss/deps.txt); do sed -i "\|^ *'src/$dep': {\$|,/^ \{2\}},\$/d;\|^ *'src/$dep':\$|,+1d" DEPS; done
