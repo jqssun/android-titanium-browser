@@ -5,6 +5,11 @@ target_cpu = "arm"
 is_component_build = false
 is_debug = false
 is_official_build = true
+
+# Match Vanadium hardening for the ARM64 build.
+is_cfi = target_cpu == "arm64"
+use_cfi_cast = target_cpu == "arm64"
+
 symbol_level = 1
 disable_fieldtrial_testing_config = true
 ffmpeg_branding = "Chrome"
